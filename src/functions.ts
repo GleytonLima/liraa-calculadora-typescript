@@ -119,27 +119,97 @@ export const calcularTipoLevantamentoDadoMunicipio = (municipio: Municipio): Tip
 };
 
 /**
- * Retorna uma lista de bairros com seus respectivos quarteirões sorteados para amostragem.
- * @param bairros - Lista de bairros a serem amostrados.
- * @param quarteiraoInicial - Número do quarteirão inicial para sorteio.
- * @param intervalo - Intervalo de quarteirões entre os sorteios.
- * @returns Lista de bairros com seus respectivos quarteirões sorteados.
+ * Sorteio sistemático contínuo dos quarteirões de um estrato (RN-SOR-003, RN-SOR-004).
+ * Os quarteirões de cada bairro são numerados a partir de 1 e os bairros são percorridos na ordem
+ * de cadastro como uma sequência única: a sobra de um bairro vira o início do seguinte. As posições
+ * são truncadas e a posição igual ao número de quarteirões do bairro é incluída. Bairro sem
+ * quarteirão sorteado fica com a lista vazia ("Não levantar") e desconta seus quarteirões do início
+ * (desvio aprovado na ADR-0010).
+ * @param bairros - Bairros do estrato, na ordem do sorteio.
+ * @param quarteiraoInicial - Quarteirão inicial sorteado (inteiro, RN-SOR-001).
+ * @param intervalo - Intervalo amostral (RN-AMO-006).
+ * @returns Bairros com os quarteirões sorteados.
  */
 export const calcularBairrosAmostra = (
     bairros: Bairro[],
     quarteiraoInicial: number,
     intervalo: number
-): BairroAmostra[] =>
-    bairros.map((bairro) => {
-        const quarteiroesSorteados = [];
-        for (let i = quarteiraoInicial; i < bairro.quantidadeQuarteiroes; i = i + intervalo) {
-            quarteiroesSorteados.push(customRound(i, 0));
+): BairroAmostra[] => {
+    let inicio = Math.max(1, Math.trunc(quarteiraoInicial));
+    return bairros.map((bairro) => {
+        const total = Number(bairro.quantidadeQuarteiroes) || 0;
+        if (!(intervalo > 0) || inicio > total) {
+            inicio = Math.max(1, inicio - total);
+            return { bairro, quarteiroesSorteados: [] };
         }
-        return {
-            bairro,
-            quarteiroesSorteados,
-        };
+        const quarteiroesSorteados = [inicio];
+        let atual = inicio;
+        for (;;) {
+            atual = atual + intervalo;
+            if (atual > total) {
+                break;
+            }
+            quarteiroesSorteados.push(Math.trunc(atual));
+        }
+        inicio = customRound(atual - total, 0) || 1;
+        return { bairro, quarteiroesSorteados };
     });
+};
+
+/** Situação da conferência de um estrato (RN-SOR-005, RN-AMO-008). */
+export interface ConferenciaEstrato {
+    /** Número de quarteirões do estrato informado pelo usuário. */
+    quarteiroesEstrato: number;
+    /** Soma dos quarteirões dos bairros. */
+    somaQuarteiroesBairros: number;
+    /** Quarteirões que devem compor a amostra (Qa). */
+    quarteiroesAmostra: number;
+    /** Quarteirões efetivamente sorteados. */
+    quarteiroesSorteados: number;
+    /** Alertas em linguagem do usuário; vazio = estrato confere. */
+    alertas: string[];
+}
+
+/** Alerta de composição recomendada do estrato (RN-AMO-008). */
+export const alertasComposicaoEstrato = (quantidadeImoveis: number): string[] => {
+    if (!(quantidadeImoveis > 0)) {
+        return [];
+    }
+    if (quantidadeImoveis > 12000) {
+        return ["Estratos devem ter até 12.000 imóveis (ideal: cerca de 9.000). Considere dividir este estrato."];
+    }
+    if (quantidadeImoveis < 2000) {
+        return ["Estratos devem ter ao menos 2.000 imóveis. Considere juntar com um estrato vizinho."];
+    }
+    return [];
+};
+
+/**
+ * Confere um estrato: soma dos bairros contra o total informado, sorteados contra a amostra e
+ * composição recomendada (RN-SOR-005, RN-AMO-008). Não bloqueia; só alerta.
+ */
+export const conferirEstrato = (estrato: Estrato): ConferenciaEstrato => {
+    const quarteiroesEstrato = estrato.extrairQuantidadeQuarteiroes();
+    const somaQuarteiroesBairros = estrato.extrairSomaQuarteiroesBairros();
+    const quarteiroesAmostra = estrato.dadosAmostra?.quantidadeQuarteiroes ?? 0;
+    const quarteiroesSorteados = (estrato.dadosAmostra?.bairros ?? []).reduce(
+        (soma, b) => soma + (b.quarteiroesSorteados?.length ?? 0),
+        0
+    );
+    const alertas: string[] = [];
+    if (somaQuarteiroesBairros !== quarteiroesEstrato) {
+        alertas.push(
+            `A soma dos quarteirões dos bairros (${somaQuarteiroesBairros}) é diferente do total do estrato (${quarteiroesEstrato}).`
+        );
+    }
+    if (estrato.dadosAmostra?.bairros?.length && quarteiroesSorteados !== quarteiroesAmostra) {
+        alertas.push(
+            `Foram sorteados ${quarteiroesSorteados} quarteirões, mas a amostra prevê ${quarteiroesAmostra}. Confira os bairros e refaça o sorteio.`
+        );
+    }
+    alertas.push(...alertasComposicaoEstrato(estrato.quantidadeImoveis));
+    return { quarteiroesEstrato, somaQuarteiroesBairros, quarteiroesAmostra, quarteiroesSorteados, alertas };
+};
 
 /**
  * Essa função recebe como entrada a quantidade total de imóveis em um determinado município ou região,
@@ -168,12 +238,13 @@ export const calcularQuantidadeImoveisProgramados = (quantidadeImoveis: number):
  * Calcula a estimativa de quantidade de imóveis por quarteirão.
  * @param quantidadeImoveis Quantidade total de imóveis na área.
  * @param quantidadeQuarteiros Quantidade total de quarteirões na área.
+ * Arredonda sempre para cima, como o Sistema LIRAa/LIA (RN-AMO-003).
  * @returns A estimativa de quantidade de imóveis por quarteirão.
  */
 export const calcularEstimativaImoveisPorQuarteirao = (
     quantidadeImoveis: number,
     quantidadeQuarteiros: number
-): number => customRound(quantidadeImoveis / quantidadeQuarteiros, 0);
+): number => Math.ceil(customRound(quantidadeImoveis / quantidadeQuarteiros, 2));
 
 /**
  * Recebe como parâmetros a quantidade de imóveis em um determinado estrato, a quantidade
@@ -217,8 +288,30 @@ export const calcularIntervaloQuarteiroes = (
  * intervalo de quarteirões e bairros da amostra.
  */
 export const calcularDadosAmostraEstrato = (estrato: Estrato): DadosAmostraEstrato => {
+    const plano = calcularPlanoAmostralEstrato(estrato);
+    return sortearQuarteiroesEstrato(estrato, plano);
+};
+
+/**
+ * Calcula o plano amostral do estrato sem sortear (RN-AMO-001 a RN-AMO-006): imóveis programados,
+ * estimativa de imóveis por quarteirão, quarteirões da amostra, percentual e intervalo. O quarteirão
+ * inicial fica 0 e a lista de bairros sorteados vazia até o sorteio.
+ * @param estrato - Estrato com imóveis e quarteirões.
+ */
+export const calcularPlanoAmostralEstrato = (estrato: Estrato): DadosAmostraEstrato => {
     const qtdeQuarteiroesEstrato = estrato.extrairQuantidadeQuarteiroes();
     const quantidadeImoveisProgramados = calcularQuantidadeImoveisProgramados(estrato.quantidadeImoveis);
+    if (!(qtdeQuarteiroesEstrato > 0) || !(estrato.quantidadeImoveis > 0)) {
+        return {
+            quantidadeImoveisProgramados: estrato.quantidadeImoveis > 0 ? quantidadeImoveisProgramados : 0,
+            estimativaImoveisPorQuarteirao: 0,
+            quantidadeQuarteiroes: 0,
+            percentualQuarteiroes: 0,
+            intervaloQuarteiroes: 0,
+            quarteiraoInicial: 0,
+            bairros: [],
+        };
+    }
     const estimativaImoveisPorQuarteirao = calcularEstimativaImoveisPorQuarteirao(
         estrato.quantidadeImoveis,
         qtdeQuarteiroesEstrato
@@ -236,17 +329,34 @@ export const calcularDadosAmostraEstrato = (estrato: Estrato): DadosAmostraEstra
         qtdeQuarteiroesEstrato,
         quantidadeQuarteiroesComposicaoAmostra
     );
-    const quarteiraoInicial = calcularQuarteiraoInicial(intervaloQuarteiroes);
-    const bairros = calcularBairrosAmostra(estrato.bairros, quarteiraoInicial, intervaloQuarteiroes);
     return {
         quantidadeImoveisProgramados,
         estimativaImoveisPorQuarteirao,
         quantidadeQuarteiroes: quantidadeQuarteiroesComposicaoAmostra,
         percentualQuarteiroes,
         intervaloQuarteiroes,
-        quarteiraoInicial,
-        bairros,
+        quarteiraoInicial: 0,
+        bairros: [],
     };
+};
+
+/**
+ * Sorteia o quarteirão inicial e os quarteirões de cada bairro (RN-SOR-001, RN-SOR-003).
+ * @param estrato - Estrato com os bairros na ordem do sorteio.
+ * @param plano - Plano amostral do estrato (ver calcularPlanoAmostralEstrato).
+ * @param quarteiraoInicial - Opcional: quarteirão inicial já sorteado (para refazer com o mesmo início).
+ */
+export const sortearQuarteiroesEstrato = (
+    estrato: Estrato,
+    plano: DadosAmostraEstrato,
+    quarteiraoInicial?: number
+): DadosAmostraEstrato => {
+    if (!(plano.intervaloQuarteiroes > 0)) {
+        return { ...plano, quarteiraoInicial: 0, bairros: [] };
+    }
+    const inicio = quarteiraoInicial ?? calcularQuarteiraoInicial(plano.intervaloQuarteiroes);
+    const bairros = calcularBairrosAmostra(estrato.bairros ?? [], inicio, plano.intervaloQuarteiroes);
+    return { ...plano, quarteiraoInicial: inicio, bairros };
 };
 
 /**

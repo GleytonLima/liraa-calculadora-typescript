@@ -239,6 +239,11 @@ export class Estrato {
     quantidadeImoveis: number;
     /** Lista de bairros do estrato */
     bairros: Bairro[];
+    /**
+     * Número de quarteirões do estrato informado pelo usuário (RN-AMO-003). Quando ausente, vale a
+     * soma dos quarteirões dos bairros (comportamento anterior à versão 0.0.4).
+     */
+    quantidadeQuarteiroes?: number;
     /** Dados da amostra do estrato */
     dadosAmostra?: DadosAmostraEstrato;
 
@@ -258,8 +263,19 @@ export class Estrato {
      * @returns {number} - Quantidade total de quarteirões.
      */
     extrairQuantidadeQuarteiroes(): number {
-        return this.bairros.reduce(
-            (quantidadeAcumulada, bairro) => quantidadeAcumulada + bairro.quantidadeQuarteiroes,
+        if (Number(this.quantidadeQuarteiroes) > 0) {
+            return Number(this.quantidadeQuarteiroes);
+        }
+        return this.extrairSomaQuarteiroesBairros();
+    }
+
+    /**
+     * Soma dos quarteirões dos bairros do estrato.
+     * @returns {number} - Soma dos quarteirões dos bairros.
+     */
+    extrairSomaQuarteiroesBairros(): number {
+        return (this.bairros ?? []).reduce(
+            (quantidadeAcumulada, bairro) => quantidadeAcumulada + (Number(bairro.quantidadeQuarteiroes) || 0),
             0
         );
     }
@@ -273,6 +289,7 @@ export class Estrato {
         this.numero = json.numero;
         this.quantidadeImoveis = json.quantidadeImoveis;
         this.bairros = json.bairros;
+        this.quantidadeQuarteiroes = json.quantidadeQuarteiroes;
         this.dadosAmostra = json.dadosAmostra;
 
         return this;

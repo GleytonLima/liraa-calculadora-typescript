@@ -308,35 +308,6 @@ describe("levantamento.model.ts", () => {
         });
     });
 
-    it("Deve calcularBairrosAmostra", () => {
-        const bairros: Bairro[][] = [
-            [{ numero: 1, nome: "A", quantidadeQuarteiroes: 10 }],
-            [{ numero: 1, nome: "A", quantidadeQuarteiroes: 10 }],
-            [{ numero: 1, nome: "A", quantidadeQuarteiroes: 300 }],
-            [{ numero: 1, nome: "A", quantidadeQuarteiroes: 50 }],
-        ];
-        const primeirosQuarteiroes = [0.7, 0.7, 0.7, 0.7];
-        const intervalosQuarteiroes = [4.2, 4.21687, 4.21687, 4.21687];
-        const quarteiroesSorteados = [
-            [1, 5, 9],
-            [1, 5, 9],
-            [
-                1, 5, 9, 13, 18, 22, 26, 30, 34, 39, 43, 47, 51, 56, 60, 64, 68, 72, 77, 81, 85, 89, 93, 98, 102, 106,
-                110, 115, 119, 123, 127, 131, 136, 140, 144, 148, 153, 157, 161, 165, 169, 174, 178, 182, 186, 190, 195,
-                199, 203, 207, 212, 216, 220, 224, 228, 233, 237, 241, 245, 249, 254, 258, 262, 266, 271, 275, 279, 283,
-                287, 292, 296,
-            ],
-            [1, 5, 9, 13, 18, 22, 26, 30, 34, 39, 43, 47],
-        ];
-
-        bairros.forEach((b, i) => {
-            const bairrosAmostra = calcularBairrosAmostra(b, primeirosQuarteiroes[i], intervalosQuarteiroes[i]);
-
-            expect(bairrosAmostra[0].quarteiroesSorteados.length).toEqual(quarteiroesSorteados[i].length);
-            expect(bairrosAmostra[0].quarteiroesSorteados).toEqual(quarteiroesSorteados[i]);
-        });
-    });
-
     it("Deve calcularDadosAmostraEstrato", () => {
         const mockCalcularQuarteiraoInicial = calcularQuarteiraoInicial as jest.MockedFunction<
             typeof calcularQuarteiraoInicial
@@ -418,8 +389,8 @@ describe("levantamento.model.ts", () => {
                 [
                     { content: "Baixo da Boa Vista", rowSpan: 1 },
                     { content: 2, rowSpan: 1 },
-                    { content: 1, rowSpan: 1 },
-                    { content: [1], rowSpan: 1, styles: { cellWidth: 125 } },
+                    { content: 0, rowSpan: 1 },
+                    { content: [], rowSpan: 1, styles: { cellWidth: 125 } },
                 ],
             ],
             bodyStyles: { halign: "center" },
@@ -454,8 +425,8 @@ describe("levantamento.model.ts", () => {
                 [
                     { content: "Baixo da Boa Vista", rowSpan: 1 },
                     { content: 2, rowSpan: 1 },
-                    { content: 1, rowSpan: 1 },
-                    { content: [1], rowSpan: 1, styles: { cellWidth: 125 } },
+                    { content: 0, rowSpan: 1 },
+                    { content: [], rowSpan: 1, styles: { cellWidth: 125 } },
                 ],
             ],
         });
@@ -639,7 +610,7 @@ describe("levantamento.model.ts", () => {
                                         numero: 2,
                                         quantidadeQuarteiroes: 2,
                                     },
-                                    quarteiroesSorteados: [1],
+                                    quarteiroesSorteados: [],
                                 },
                             ],
                             estimativaImoveisPorQuarteirao: 3000,
@@ -841,7 +812,7 @@ describe("levantamento.model.ts", () => {
                                         numero: 2,
                                         quantidadeQuarteiroes: 2,
                                     },
-                                    quarteiroesSorteados: [1],
+                                    quarteiroesSorteados: [],
                                 },
                             ],
                             estimativaImoveisPorQuarteirao: 3000,
@@ -1796,28 +1767,28 @@ describe("calcularBairrosAmostra()", () => {
         ]);
     });
 
-    it("deve retornar a amostra correta de quarteirões para vários bairros", () => {
+    it("RN-SOR-003: sorteio contínuo entre vários bairros, com início mínimo 1", () => {
         expect(calcularBairrosAmostra(bairros, 0, 5)).toEqual([
             {
                 bairro: bairros[0],
-                quarteiroesSorteados: [0, 5],
+                quarteiroesSorteados: [1, 6],
             },
             {
                 bairro: bairros[1],
-                quarteiroesSorteados: [0, 5, 10],
+                quarteiroesSorteados: [1, 6, 11],
             },
             {
                 bairro: bairros[2],
-                quarteiroesSorteados: [0, 5, 10, 15],
+                quarteiroesSorteados: [1, 6, 11, 16],
             },
         ]);
     });
 
-    it("deve arredondar corretamente os números de quarteirão", () => {
+    it("RN-SOR-003: posições truncadas e início inteiro", () => {
         expect(calcularBairrosAmostra([bairros[0]], 1.4, 1.2)).toEqual([
             {
                 bairro: bairros[0],
-                quarteiroesSorteados: [1, 3, 4, 5, 6, 7, 9, 10],
+                quarteiroesSorteados: [1, 2, 3, 4, 5, 7, 8, 9],
             },
         ]);
     });

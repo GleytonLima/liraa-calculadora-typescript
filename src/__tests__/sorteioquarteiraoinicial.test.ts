@@ -1,42 +1,36 @@
 import { calcularQuarteiraoInicial } from "../sorteioquarteiraoinicial";
 
-describe("sorteioquarteiraoinicial.ts", () => {
-    it("retorna um número entre 0.5 e o intervaloQuarteiroes", () => {
-        const mockMath = Object.create(global.Math);
-        mockMath.random = () => 0.9;
-        const intervaloQuarteiroes = 10;
-        const quarteiraoInicial = calcularQuarteiraoInicial(intervaloQuarteiroes);
-        expect(quarteiraoInicial).toBeGreaterThanOrEqual(0.5);
-        expect(quarteiraoInicial).toBeLessThanOrEqual(intervaloQuarteiroes + 0.5);
+/** RN-SOR-001 — quarteirão inicial inteiro e uniforme em [1, round(IA)] (ADR-0010). */
+describe("RN-SOR-001: quarteirão inicial", () => {
+    it("RN-SOR-001: o menor valor sorteado é 1", () => {
+        expect(calcularQuarteiraoInicial(4.21687, () => 0)).toBe(1);
     });
 
-    it("retorna um número dentro do intervalo [0.5, intervaloQuarteiroes]", () => {
-        const intervaloQuarteiroes = 5;
-        const mockMath = Object.create(global.Math);
-        mockMath.random = () => 0.9;
-        global.Math = mockMath;
-
-        const quarteiraoInicial = calcularQuarteiraoInicial(intervaloQuarteiroes);
-
-        expect(quarteiraoInicial).toBeGreaterThanOrEqual(0.5);
-        expect(quarteiraoInicial).toBeLessThanOrEqual(intervaloQuarteiroes);
+    it("RN-SOR-001: o maior valor sorteado é o intervalo arredondado", () => {
+        expect(calcularQuarteiraoInicial(4.21687, () => 0.999999)).toBe(4);
+        expect(calcularQuarteiraoInicial(10, () => 0.999999)).toBe(10);
     });
 
-    it("retorna um número inteiro ou meio", () => {
-        const intervaloQuarteiroes = 5;
-        for (let i = 0; i < 100; i++) {
-            const quarteiraoInicial = calcularQuarteiraoInicial(intervaloQuarteiroes);
-            const isIntOrHalf = quarteiraoInicial % 1 === 0 || quarteiraoInicial % 0.5 === 0;
-            expect(isIntOrHalf).toBe(true);
+    it("RN-SOR-001: sempre inteiro e dentro da faixa", () => {
+        for (let i = 0; i < 200; i++) {
+            const ic = calcularQuarteiraoInicial(7.4);
+            expect(Number.isInteger(ic)).toBe(true);
+            expect(ic).toBeGreaterThanOrEqual(1);
+            expect(ic).toBeLessThanOrEqual(7);
         }
     });
 
-    it("retorna o mesmo número para o mesmo intervalo de quarteirões", () => {
-        const intervaloQuarteiroes = 20;
-        const mockMath = Object.create(global.Math);
-        mockMath.random = () => 0.5;
-        global.Math = mockMath;
-        const quarteiraoInicial = calcularQuarteiraoInicial(intervaloQuarteiroes);
-        expect(quarteiraoInicial).toBe(10.5);
+    it("RN-SOR-001: intervalo menor que 1 sorteia 1", () => {
+        expect(calcularQuarteiraoInicial(0.4, () => 0.9)).toBe(1);
+    });
+
+    it("RN-SOR-001: distribuição uniforme entre os valores possíveis", () => {
+        const contagem: Record<number, number> = {};
+        const passos = 1000;
+        for (let i = 0; i < passos; i++) {
+            const ic = calcularQuarteiraoInicial(4, () => i / passos);
+            contagem[ic] = (contagem[ic] ?? 0) + 1;
+        }
+        expect(contagem).toEqual({ 1: 250, 2: 250, 3: 250, 4: 250 });
     });
 });
