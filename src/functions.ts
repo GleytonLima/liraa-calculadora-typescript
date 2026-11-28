@@ -333,3 +333,31 @@ export const filtrarLevantamentosPorTexto = (levantamentos: Levantamento[], text
             `${levantamento.periodoFim}`.toLowerCase().includes(texto.toLowerCase())
     );
 };
+
+/**
+ * Amostra do LIA (RN-TIPO-002): até 400 imóveis, 100%; de 401 a 1.500, 33%; de 1.501 a 1.999, 20%.
+ * Retorna null quando o município faz LIRAa (2.000 imóveis ou mais) ou o total não é válido.
+ * @param quantidadeImoveis Total de imóveis da área urbana do município.
+ */
+export const calcularAmostraLIA = (
+    quantidadeImoveis: number
+): { percentual: 100 | 33 | 20; imoveisProgramados: number; regraPratica: string } | null => {
+    if (!(quantidadeImoveis > 0) || quantidadeImoveis >= 2000) {
+        return null;
+    }
+    if (quantidadeImoveis <= 400) {
+        return { percentual: 100, imoveisProgramados: quantidadeImoveis, regraPratica: "inspecionar todos" };
+    }
+    if (quantidadeImoveis <= 1500) {
+        return {
+            percentual: 33,
+            imoveisProgramados: customRound((quantidadeImoveis * 33) / 100, 0),
+            regraPratica: "faz um, pula dois",
+        };
+    }
+    return {
+        percentual: 20,
+        imoveisProgramados: customRound((quantidadeImoveis * 20) / 100, 0),
+        regraPratica: "faz um, pula quatro",
+    };
+};
