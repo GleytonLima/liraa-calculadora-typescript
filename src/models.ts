@@ -19,8 +19,8 @@ import {
 export interface EstratoResumo {
     /** Número do estrato */
     numero: number;
-    /** Índice de infestação predial do estrato */
-    iip: number;
+    /** Índice de infestação predial do estrato; nulo quando não há imóveis inspecionados (RN-GER-003) */
+    iip: number | null;
 }
 
 /**
@@ -218,9 +218,12 @@ export class Execucao {
 
     /**
      * Método que calcula o Índice de Infestação Predial (IIP) da execução do LIRAa.
-     * @returns {number} - Índice de Infestação Predial (IIP).
+     * @returns {number | null} - Índice de Infestação Predial (IIP), ou nulo sem imóveis inspecionados (RN-GER-003).
      */
-    calcularIIP() {
+    calcularIIP(): number | null {
+        if (!(this.imoveisInspecionados > 0)) {
+            return null;
+        }
         return calcularIIP(this.imoveisInspecionados, this.execucaoAedesAegypti.calcularTotalImoveis());
     }
 }

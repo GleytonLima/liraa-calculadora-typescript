@@ -17,19 +17,25 @@ import { calcularQuarteiraoInicial } from "./sorteioquarteiraoinicial";
  * Calcula o Índice de Infestação Predial (IIP) com base no número total de imóveis e no número de imóveis com Aedes aegypti.
  * @param {number} qtdeImoveisTotal - Número total de imóveis no levantamento.
  * @param {number} qtdeImoveisComAedes - Número de imóveis com Aedes aegypti no levantamento.
+ * Sem imóveis inspecionados, retorna 0 (RN-GER-003).
  * @returns {number} O valor do IIP calculado.
  */
 export const calcularIIP = (qtdeImoveisTotal: number, qtdeImoveisComAedes: number): number =>
-    qtdeImoveisComAedes ? customRound((qtdeImoveisComAedes / qtdeImoveisTotal) * 100, 1) : 0;
+    qtdeImoveisComAedes && qtdeImoveisTotal > 0
+        ? customRound((qtdeImoveisComAedes / qtdeImoveisTotal) * 100, 1)
+        : 0;
 
 /**
  * Calcula o Índice de Breteau (IB).
  * @param {number} qtdeImoveisTotal - a quantidade total de imóveis na área.
  * @param {number} qtdRecepientesPositivos - a quantidade de recipientes positivos para o mosquito Aedes aegypti.
+ * Sem imóveis inspecionados, retorna 0 (RN-GER-003).
  * @returns {number} o valor do Índice de Breteau calculado.
  */
 export const calcularIB = (qtdeImoveisTotal: number, qtdRecepientesPositivos: number): number =>
-    qtdRecepientesPositivos ? customRound((qtdRecepientesPositivos / qtdeImoveisTotal) * 100, 1) : 0;
+    qtdRecepientesPositivos && qtdeImoveisTotal > 0
+        ? customRound((qtdRecepientesPositivos / qtdeImoveisTotal) * 100, 1)
+        : 0;
 
 /**
  * Classifica os estratos segundo o índice de infestação predial (IIP).
@@ -37,25 +43,28 @@ export const calcularIB = (qtdeImoveisTotal: number, qtdRecepientesPositivos: nu
  * @returns {ClassificacaoEstratoIIP[]} Array de objetos ClassificacaoEstratoIIP contendo informações sobre a classificação de risco dos estratos segundo o IIP.
  */
 export const classificarEstratosSegundoIIP = (estratos: EstratoResumo[]): ClassificacaoEstratoIIP[] => {
-    const estratosRiscoBaixo = estratos.filter((e) => e.iip <= 0.9);
-    const estratosRiscoMedio = estratos.filter((e) => 1 <= e.iip && e.iip <= 3.9);
-    const estratosRiscoAlto = estratos.filter((e) => e.iip >= 4.0);
+    // RN-GER-003: estrato sem IIP (sem imóveis inspecionados) conta no total, mas não entra em faixa.
+    const comIIP = estratos.filter((e) => typeof e.iip === "number" && Number.isFinite(e.iip));
+    const percentual = (quantidade: number) => (estratos.length ? (quantidade / estratos.length) * 100 : 0);
+    const estratosRiscoBaixo = comIIP.filter((e) => (e.iip as number) <= 0.9);
+    const estratosRiscoMedio = comIIP.filter((e) => 1 <= (e.iip as number) && (e.iip as number) <= 3.9);
+    const estratosRiscoAlto = comIIP.filter((e) => (e.iip as number) >= 4.0);
     const classificacaoRiscoBaixo: ClassificacaoEstratoIIP = {
         ordem: 1,
         quantidade: estratosRiscoBaixo.length,
-        percentual: (estratosRiscoBaixo.length / estratos.length) * 100,
+        percentual: percentual(estratosRiscoBaixo.length),
         risco: "Baixo",
     };
     const classificacaoRiscoMedio: ClassificacaoEstratoIIP = {
         ordem: 2,
         quantidade: estratosRiscoMedio.length,
-        percentual: (estratosRiscoMedio.length / estratos.length) * 100,
+        percentual: percentual(estratosRiscoMedio.length),
         risco: "Médio",
     };
     const classificacaoRiscoAlto: ClassificacaoEstratoIIP = {
         ordem: 3,
         quantidade: estratosRiscoAlto.length,
-        percentual: (estratosRiscoAlto.length / estratos.length) * 100,
+        percentual: percentual(estratosRiscoAlto.length),
         risco: "Alto",
     };
     return [classificacaoRiscoBaixo, classificacaoRiscoMedio, classificacaoRiscoAlto];
