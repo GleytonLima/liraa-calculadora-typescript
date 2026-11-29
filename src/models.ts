@@ -379,6 +379,8 @@ export class Levantamento {
 
     /**
      * Método que gera o relatório de sorteio de amostra do levantamento.
+     * @deprecated Os impressos do sorteio passaram para o app (spec F-IMP-004 no liraa-docs): impressão
+     * é apresentação, não regra de cálculo. Será removido depois que nenhum cliente o usar.
      * @param {string} nomeRelatorio - Nome do arquivo do relatório.
      * @returns {object} - Objeto com informações sobre o relatório gerado.
      */
