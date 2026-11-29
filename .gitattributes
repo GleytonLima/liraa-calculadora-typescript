@@ -1,0 +1,3 @@
+# Arquivos do programa oficial: Windows-1252 e CRLF, comparados byte a byte nos testes
+*.lira binary
+*.lia binary
