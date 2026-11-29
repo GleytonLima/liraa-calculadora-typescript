@@ -21,9 +21,7 @@ import { calcularQuarteiraoInicial } from "./sorteioquarteiraoinicial";
  * @returns {number} O valor do IIP calculado.
  */
 export const calcularIIP = (qtdeImoveisTotal: number, qtdeImoveisComAedes: number): number =>
-    qtdeImoveisComAedes && qtdeImoveisTotal > 0
-        ? customRound((qtdeImoveisComAedes / qtdeImoveisTotal) * 100, 1)
-        : 0;
+    qtdeImoveisComAedes && qtdeImoveisTotal > 0 ? customRound((qtdeImoveisComAedes / qtdeImoveisTotal) * 100, 1) : 0;
 
 /**
  * Calcula o Índice de Breteau (IB).

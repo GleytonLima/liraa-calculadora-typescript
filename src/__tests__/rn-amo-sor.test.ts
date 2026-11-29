@@ -162,7 +162,11 @@ describe("RN-SOR-005: conferência do estrato", () => {
     it("RN-SOR-005: sorteados abaixo da amostra também alertam (ADR-0010)", () => {
         const e = estrato(base);
         const plano = calcularPlanoAmostralEstrato(e);
-        e.definirDadosAmostra({ ...plano, quarteiraoInicial: 3, bairros: [{ bairro: base.bairros[0], quarteiroesSorteados: [3, 7] }] });
+        e.definirDadosAmostra({
+            ...plano,
+            quarteiraoInicial: 3,
+            bairros: [{ bairro: base.bairros[0], quarteiroesSorteados: [3, 7] }],
+        });
         expect(conferirEstrato(e).alertas.join(" ")).toContain("Foram sorteados 2 quarteirões, mas a amostra prevê 83");
     });
 });

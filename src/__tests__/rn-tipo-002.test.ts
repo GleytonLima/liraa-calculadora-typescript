@@ -3,7 +3,11 @@ import { calcularAmostraLIA } from "../functions";
 /** RN-TIPO-002 — amostra do LIA. Spec: liraa-docs/specs/dominio/regras-negocio.md */
 describe("RN-TIPO-002: amostra do LIA", () => {
     it("RN-TIPO-002: até 400 imóveis inspeciona todos", () => {
-        expect(calcularAmostraLIA(400)).toEqual({ percentual: 100, imoveisProgramados: 400, regraPratica: "inspecionar todos" });
+        expect(calcularAmostraLIA(400)).toEqual({
+            percentual: 100,
+            imoveisProgramados: 400,
+            regraPratica: "inspecionar todos",
+        });
         expect(calcularAmostraLIA(1)?.percentual).toBe(100);
     });
     it("RN-TIPO-002: de 401 a 1.500 imóveis inspeciona 33%", () => {
