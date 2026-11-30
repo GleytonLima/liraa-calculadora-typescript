@@ -9,8 +9,10 @@ import {
     calcularPercentualCriadouroLevantamento,
     calcularTipoLevantamentoDadoMunicipio,
     classificarEstratosSegundoIIP,
+    calcularAmostraLIA,
     customRound,
 } from "./functions";
+import { DadosCampo, valorCampo } from "./critica";
 
 /**
  * Interface que representa um resumo do estrato.
@@ -585,9 +587,14 @@ export class RelatorioIndice {
     /**
      * Calcula a porcentagem de imóveis que não foram inspecionados.
      *
-     * @returns A porcentagem de imóveis que não foram inspecionados, arredondada para uma casa decimal.
+     * @returns A porcentagem de imóveis que não foram inspecionados, arredondada para uma casa decimal;
+     * nula quando inspecionados >= programados (RN-IND-004).
      */
-    calcularPercentualPerda() {
+    calcularPercentualPerda(): number | null {
+        // RN-IND-004: vazia quando os inspecionados alcançam os programados
+        if (!(this.totalImoveisProgramados > 0) || this.totalImoveisInspecionados >= this.totalImoveisProgramados) {
+            return null;
+        }
         return customRound(
             ((this.totalImoveisProgramados - this.totalImoveisInspecionados) / this.totalImoveisProgramados) * 100,
             1
@@ -833,6 +840,58 @@ export class LevantamentoResumo {
     }
 
     /**
+     * Gera o resumo do LIA a partir do consolidado do município (F-LIA-003): sem estratos, com as
+     * classificações de estratos vazias e os imóveis programados de RN-TIPO-002.
+     * @param dados Consolidado do município, nos campos do formulário (RN-CON-001).
+     * @returns Resumo de levantamento de índice de infestação
+     */
+    gerarLevantamentoResumoLIA(dados: DadosCampo): LevantamentoResumo {
+        const v = (campo: keyof DadosCampo) => valorCampo(dados?.[campo]);
+        const inspecionados = v("imoveisInspecionados");
+        const quantidades: { [sigla: string]: number } = {
+            a1: v("criadouroA1Aegypti"),
+            a2: v("criadouroA2Aegypti"),
+            b: v("criadouroBAegypti"),
+            c: v("criadouroCAegypti"),
+            d1: v("criadouroD1Aegypti"),
+            d2: v("criadouroD2Aegypti"),
+            e: v("criadouroEAegypti"),
+        };
+        const totalRecipientesAegypti = Object.keys(quantidades).reduce((soma, k) => soma + quantidades[k], 0);
+        const relatorioIndice = new RelatorioIndice().deserialize({
+            estratoNumero: "Município",
+            totalImoveisProgramados:
+                calcularAmostraLIA(this.levantamento?.municipio?.quantidadeImoveis)?.imoveisProgramados ?? 0,
+            totalImoveisInspecionados: inspecionados,
+            totalTBInspecionadosAegypti: v("quantidadeTerrenoBaldioAegypti"),
+            totalOutrosInspecionadosAegypti: v("outrosImoveisAegypti"),
+            totalTBInspecionadosAlbopictus: v("quantidadeTerrenoBaldioAlbopictus"),
+            totalOutrosInspecionadosAlbopictus: v("outrosImoveisAlbopictus"),
+            percentualPerda: 0,
+            iipAegypti: 0,
+            iipAlbopictus: 0,
+            ibAegypti: 0,
+            ibAlbopictus: 0,
+            totalRecipientesAegypti,
+            totalRecipientesAlbopictus: v("criadouroAlbopictus"),
+            tiposRecipientesAegypti: Object.keys(quantidades).reduce(
+                (acc, k) => ({ ...acc, [k]: { quantidade: quantidades[k] } }),
+                {}
+            ),
+        });
+        this.iipAegypti = calcularIIP(inspecionados, relatorioIndice.calcularTotalImoveisInspecionadosAegypti());
+        this.ibAegypti = calcularIB(inspecionados, totalRecipientesAegypti);
+        this.iipAlbopictus = calcularIIP(inspecionados, relatorioIndice.calcularTotalImoveisInspecionadosAlbopictus());
+        this.ibAlbopictus = calcularIB(inspecionados, relatorioIndice.totalRecipientesAlbopictus);
+        this.classificacoesEstratoIipAegypti = [];
+        this.criadourosAegypti = calcularPercentualCriadouroLevantamento(
+            Object.keys(quantidades).map((k) => ({ criadouro: { sigla: k.toUpperCase() }, quantidade: quantidades[k] }))
+        );
+        this.relatorioIndice = relatorioIndice;
+        return this;
+    }
+
+    /**
      * Extrai uma linha com informações do levantamento resumo em formato de array.
      * @returns Um array de strings com as informações do levantamento resumo.
      */
@@ -845,7 +904,7 @@ export class LevantamentoResumo {
             `${this.relatorioIndice.totalOutrosInspecionadosAegypti}`,
             `${this.relatorioIndice.totalTBInspecionadosAlbopictus}`,
             `${this.relatorioIndice.totalOutrosInspecionadosAlbopictus}`,
-            `${this.relatorioIndice.calcularPercentualPerda()}`,
+            `${this.relatorioIndice.calcularPercentualPerda() ?? ""}`,
             `${this.iipAegypti}`,
             `${this.iipAlbopictus}`,
             `${this.ibAegypti}`,

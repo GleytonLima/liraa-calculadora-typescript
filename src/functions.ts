@@ -35,6 +35,25 @@ export const calcularIB = (qtdeImoveisTotal: number, qtdRecepientesPositivos: nu
         ? customRound((qtdRecepientesPositivos / qtdeImoveisTotal) * 100, 1)
         : 0;
 
+/** Faixa de risco pelo IIP de Ae. aegypti (RN-IND-006). */
+export type RiscoIIP = "Baixo" | "Médio" | "Alto";
+
+/**
+ * Classifica o IIP em faixa de risco (RN-IND-006), com o índice arredondado a 1 casa antes de comparar
+ * (RN-GER-002): até 0,9 Baixo; de 1,0 a 3,9 Médio; 4,0 ou mais Alto. Sem IIP (RN-GER-003), nulo.
+ * @param iip Índice de infestação predial de Ae. aegypti.
+ */
+export const classificarRiscoIIP = (iip: number | null | undefined): RiscoIIP | null => {
+    if (typeof iip !== "number" || !Number.isFinite(iip)) {
+        return null;
+    }
+    const arredondado = customRound(iip, 1);
+    if (arredondado < 1) {
+        return "Baixo";
+    }
+    return arredondado < 4 ? "Médio" : "Alto";
+};
+
 /**
  * Classifica os estratos segundo o índice de infestação predial (IIP).
  * @param {EstratoResumo[]} estratos - Array de objetos EstratoResumo contendo informações sobre os estratos.
@@ -44,9 +63,9 @@ export const classificarEstratosSegundoIIP = (estratos: EstratoResumo[]): Classi
     // RN-GER-003: estrato sem IIP (sem imóveis inspecionados) conta no total, mas não entra em faixa.
     const comIIP = estratos.filter((e) => typeof e.iip === "number" && Number.isFinite(e.iip));
     const percentual = (quantidade: number) => (estratos.length ? (quantidade / estratos.length) * 100 : 0);
-    const estratosRiscoBaixo = comIIP.filter((e) => (e.iip as number) <= 0.9);
-    const estratosRiscoMedio = comIIP.filter((e) => 1 <= (e.iip as number) && (e.iip as number) <= 3.9);
-    const estratosRiscoAlto = comIIP.filter((e) => (e.iip as number) >= 4.0);
+    const estratosRiscoBaixo = comIIP.filter((e) => classificarRiscoIIP(e.iip) === "Baixo");
+    const estratosRiscoMedio = comIIP.filter((e) => classificarRiscoIIP(e.iip) === "Médio");
+    const estratosRiscoAlto = comIIP.filter((e) => classificarRiscoIIP(e.iip) === "Alto");
     const classificacaoRiscoBaixo: ClassificacaoEstratoIIP = {
         ordem: 1,
         quantidade: estratosRiscoBaixo.length,
