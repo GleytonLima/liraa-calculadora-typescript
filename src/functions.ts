@@ -1,4 +1,5 @@
 import jsPDF from "jspdf";
+import { Idioma, formatarDataIdioma, traduzir } from "./idioma";
 import {
     EstratoResumo,
     ClassificacaoEstratoIIP,
@@ -185,27 +186,59 @@ export interface ConferenciaEstrato {
     quarteiroesSorteados: number;
     /** Alertas em linguagem do usuário; vazio = estrato confere. */
     alertas: string[];
+    /** Os mesmos alertas com um código estável, para decidir por código e não pelo texto. */
+    itens: AlertaEstrato[];
 }
 
-/** Alerta de composição recomendada do estrato (RN-AMO-008). */
-export const alertasComposicaoEstrato = (quantidadeImoveis: number): string[] => {
+/** Código de cada alerta de estrato (independe do idioma). */
+export type CodigoAlertaEstrato = "soma-bairros" | "sorteio" | "estrato-grande" | "estrato-pequeno";
+
+export interface AlertaEstrato {
+    codigo: CodigoAlertaEstrato;
+    texto: string;
+}
+
+/** Alertas de composição com código (RN-AMO-008). */
+const itensComposicaoEstrato = (quantidadeImoveis: number, idioma?: Idioma): AlertaEstrato[] => {
     if (!(quantidadeImoveis > 0)) {
         return [];
     }
     if (quantidadeImoveis > 12000) {
-        return ["Estratos devem ter até 12.000 imóveis (ideal: cerca de 9.000). Considere dividir este estrato."];
+        return [
+            {
+                codigo: "estrato-grande",
+                texto: traduzir(idioma, {
+                    pt: "Estratos devem ter até 12.000 imóveis (ideal: cerca de 9.000). Considere dividir este estrato.",
+                    es: "Los estratos deben tener hasta 12.000 inmuebles (ideal: cerca de 9.000). Considere dividir este estrato.",
+                    en: "Strata should have up to 12,000 properties (ideally about 9,000). Consider splitting this stratum.",
+                }),
+            },
+        ];
     }
     if (quantidadeImoveis < 2000) {
-        return ["Estratos devem ter ao menos 2.000 imóveis. Considere juntar com um estrato vizinho."];
+        return [
+            {
+                codigo: "estrato-pequeno",
+                texto: traduzir(idioma, {
+                    pt: "Estratos devem ter ao menos 2.000 imóveis. Considere juntar com um estrato vizinho.",
+                    es: "Los estratos deben tener al menos 2.000 inmuebles. Considere unirlo a un estrato vecino.",
+                    en: "Strata should have at least 2,000 properties. Consider merging it with a neighboring stratum.",
+                }),
+            },
+        ];
     }
     return [];
 };
+
+/** Alerta de composição recomendada do estrato (RN-AMO-008). */
+export const alertasComposicaoEstrato = (quantidadeImoveis: number, idioma?: Idioma): string[] =>
+    itensComposicaoEstrato(quantidadeImoveis, idioma).map((a) => a.texto);
 
 /**
  * Confere um estrato: soma dos bairros contra o total informado, sorteados contra a amostra e
  * composição recomendada (RN-SOR-005, RN-AMO-008). Não bloqueia; só alerta.
  */
-export const conferirEstrato = (estrato: Estrato): ConferenciaEstrato => {
+export const conferirEstrato = (estrato: Estrato, idioma?: Idioma): ConferenciaEstrato => {
     const quarteiroesEstrato = estrato.extrairQuantidadeQuarteiroes();
     const somaQuarteiroesBairros = estrato.extrairSomaQuarteiroesBairros();
     const quarteiroesAmostra = estrato.dadosAmostra?.quantidadeQuarteiroes ?? 0;
@@ -213,19 +246,30 @@ export const conferirEstrato = (estrato: Estrato): ConferenciaEstrato => {
         (soma, b) => soma + (b.quarteiroesSorteados?.length ?? 0),
         0
     );
-    const alertas: string[] = [];
+    const itens: AlertaEstrato[] = [];
     if (somaQuarteiroesBairros !== quarteiroesEstrato) {
-        alertas.push(
-            `A soma dos quarteirões dos bairros (${somaQuarteiroesBairros}) é diferente do total do estrato (${quarteiroesEstrato}).`
-        );
+        itens.push({
+            codigo: "soma-bairros",
+            texto: traduzir(idioma, {
+                pt: `A soma dos quarteirões dos bairros (${somaQuarteiroesBairros}) é diferente do total do estrato (${quarteiroesEstrato}).`,
+                es: `La suma de las manzanas de los barrios (${somaQuarteiroesBairros}) es diferente del total del estrato (${quarteiroesEstrato}).`,
+                en: `The sum of the neighborhoods' blocks (${somaQuarteiroesBairros}) differs from the stratum total (${quarteiroesEstrato}).`,
+            }),
+        });
     }
     if (estrato.dadosAmostra?.bairros?.length && quarteiroesSorteados !== quarteiroesAmostra) {
-        alertas.push(
-            `Foram sorteados ${quarteiroesSorteados} quarteirões, mas a amostra prevê ${quarteiroesAmostra}. Confira os bairros e refaça o sorteio.`
-        );
+        itens.push({
+            codigo: "sorteio",
+            texto: traduzir(idioma, {
+                pt: `Foram sorteados ${quarteiroesSorteados} quarteirões, mas a amostra prevê ${quarteiroesAmostra}. Confira os bairros e refaça o sorteio.`,
+                es: `Se sortearon ${quarteiroesSorteados} manzanas, pero la muestra prevé ${quarteiroesAmostra}. Revise los barrios y rehaga el sorteo.`,
+                en: `${quarteiroesSorteados} blocks were drawn, but the sample calls for ${quarteiroesAmostra}. Check the neighborhoods and redo the draw.`,
+            }),
+        });
     }
-    alertas.push(...alertasComposicaoEstrato(estrato.quantidadeImoveis));
-    return { quarteiroesEstrato, somaQuarteiroesBairros, quarteiroesAmostra, quarteiroesSorteados, alertas };
+    itens.push(...itensComposicaoEstrato(estrato.quantidadeImoveis, idioma));
+    const alertas = itens.map((a) => a.texto);
+    return { quarteiroesEstrato, somaQuarteiroesBairros, quarteiroesAmostra, quarteiroesSorteados, alertas, itens };
 };
 
 /**
@@ -382,7 +426,7 @@ export const sortearQuarteiroesEstrato = (
  * @param titulo - O título a ser exibido nos cabeçalhos.
  * @param levantamento - O objeto de levantamento contendo as informações do município e período do levantamento.
  */
-export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento) => {
+export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento, idioma?: Idioma) => {
     const pageCount = doc.getNumberOfPages();
     const posYTexto = 12;
     doc.setFont("helvetica");
@@ -392,8 +436,12 @@ export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento) =>
         doc.text("Liraa App", 15, posYTexto);
         doc.text(titulo, 125, posYTexto);
         doc.text(`${levantamento.municipio.municipioNome}/${levantamento.municipio.municipioUF}`, 200, posYTexto);
+        const a = traduzir(idioma, { pt: "a", es: "a", en: "to" });
         doc.text(
-            `${formatarDataDDMMYYY(levantamento.periodoInicio)} a ${formatarDataDDMMYYY(levantamento.periodoFim)}`,
+            `${formatarDataIdioma(levantamento.periodoInicio, idioma)} ${a} ${formatarDataIdioma(
+                levantamento.periodoFim,
+                idioma
+            )}`,
             235,
             posYTexto
         );
@@ -404,7 +452,7 @@ export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento) =>
  * Adiciona rodapés em todas as páginas do documento PDF.
  * @param doc - O objeto de documento PDF ao qual os rodapés serão adicionados.
  */
-export const addFooters = (doc: jsPDF) => {
+export const addFooters = (doc: jsPDF, idioma?: Idioma) => {
     const pageCount = doc.getNumberOfPages();
     const posX = doc.internal.pageSize.width / 2;
     const posY = doc.internal.pageSize.height - 10;
@@ -412,7 +460,12 @@ export const addFooters = (doc: jsPDF) => {
     doc.setFontSize(8);
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
-        doc.text(`Página ${String(i)} de ${String(pageCount)}`, posX, posY, {
+        const texto = traduzir(idioma, {
+            pt: `Página ${String(i)} de ${String(pageCount)}`,
+            es: `Página ${String(i)} de ${String(pageCount)}`,
+            en: `Page ${String(i)} of ${String(pageCount)}`,
+        });
+        doc.text(texto, posX, posY, {
             align: "center",
         });
     }
@@ -465,26 +518,40 @@ export const filtrarLevantamentosPorTexto = (levantamentos: Levantamento[], text
  * Amostra do LIA (RN-TIPO-002): até 400 imóveis, 100%; de 401 a 1.500, 33%; de 1.501 a 1.999, 20%.
  * Retorna null quando o município faz LIRAa (2.000 imóveis ou mais) ou o total não é válido.
  * @param quantidadeImoveis Total de imóveis da área urbana do município.
+ * @param idioma Idioma da regra prática (padrão: português; spec idiomas.md).
  */
 export const calcularAmostraLIA = (
-    quantidadeImoveis: number
+    quantidadeImoveis: number,
+    idioma?: Idioma
 ): { percentual: 100 | 33 | 20; imoveisProgramados: number; regraPratica: string } | null => {
     if (!(quantidadeImoveis > 0) || quantidadeImoveis >= 2000) {
         return null;
     }
     if (quantidadeImoveis <= 400) {
-        return { percentual: 100, imoveisProgramados: quantidadeImoveis, regraPratica: "inspecionar todos" };
+        return {
+            percentual: 100,
+            imoveisProgramados: quantidadeImoveis,
+            regraPratica: traduzir(idioma, { pt: "inspecionar todos", es: "inspeccionar todos", en: "inspect all" }),
+        };
     }
     if (quantidadeImoveis <= 1500) {
         return {
             percentual: 33,
             imoveisProgramados: customRound((quantidadeImoveis * 33) / 100, 0),
-            regraPratica: "faz um, pula dois",
+            regraPratica: traduzir(idioma, {
+                pt: "faz um, pula dois",
+                es: "se hace uno, se saltan dos",
+                en: "do one, skip two",
+            }),
         };
     }
     return {
         percentual: 20,
         imoveisProgramados: customRound((quantidadeImoveis * 20) / 100, 0),
-        regraPratica: "faz um, pula quatro",
+        regraPratica: traduzir(idioma, {
+            pt: "faz um, pula quatro",
+            es: "se hace uno, se saltan cuatro",
+            en: "do one, skip four",
+        }),
     };
 };

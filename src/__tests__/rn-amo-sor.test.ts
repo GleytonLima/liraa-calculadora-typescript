@@ -151,6 +151,7 @@ describe("RN-SOR-005: conferência do estrato", () => {
             quarteiroesAmostra: 83,
             quarteiroesSorteados: 83,
             alertas: [],
+            itens: [],
         });
     });
 

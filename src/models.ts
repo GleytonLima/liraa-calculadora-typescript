@@ -1,6 +1,7 @@
 /* tslint:disable:max-classes-per-file */
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
+import { Idioma, traduzir } from "./idioma";
 import {
     addFooters,
     addHeaders,
@@ -923,34 +924,37 @@ export class LevantamentoResumo {
      * Gera um relatório de execução para o levantamento, com base nas execuções fornecidas.
      * @param execucoes As execuções a serem consideradas no relatório.
      * @param nomeRelatorio O nome do arquivo PDF do relatório a ser gerado.
+     * @param idioma Idioma do PDF (padrão: português; spec idiomas.md).
      * @returns Um objeto contendo o cabeçalho das páginas, os cabeçalhos das colunas e as linhas de dados do relatório.
      */
-    gerarRelatorioExecucao(execucoes: Execucao[], nomeRelatorio: string) {
-        const headerPaginas = "Índices por Estrato";
+    gerarRelatorioExecucao(execucoes: Execucao[], nomeRelatorio: string, idioma?: Idioma) {
+        const t = (pt: string, es: string, en: string) => traduzir(idioma, { pt, es, en });
+        const headerPaginas = t("Índices por Estrato", "Índices por Estrato", "Indices by Stratum");
+        const outros = t("Outros", "Otros", "Other");
         const headers = [
             [
                 { content: "", rowSpan: 2 },
-                { content: "Imóveis", colSpan: 7 },
-                { content: "Indicadores", colSpan: 11 },
+                { content: t("Imóveis", "Inmuebles", "Properties"), colSpan: 7 },
+                { content: t("Indicadores", "Indicadores", "Indicators"), colSpan: 11 },
             ],
             [
                 { content: "", colSpan: 2 },
                 { content: "Ae. aeg (%)", colSpan: 2 },
                 { content: "Ae. alb (%)", colSpan: 2 },
                 { content: "", colSpan: 1 },
-                { content: "IIP (%)", colSpan: 2 },
-                { content: "IB (%)", colSpan: 2 },
-                { content: "ITR (Ae.aegypti[%])", colSpan: 7 },
+                { content: t("IIP (%)", "IV (%)", "HI (%)"), colSpan: 2 },
+                { content: t("IB (%)", "IB (%)", "BI (%)"), colSpan: 2 },
+                { content: t("ITR (Ae.aegypti[%])", "ITR (Ae.aegypti[%])", "CTI (Ae.aegypti[%])"), colSpan: 7 },
             ],
             [
-                "Estrato",
+                t("Estrato", "Estrato", "Stratum"),
                 "Prog.",
                 "Insp.",
-                "TB",
-                "Outros",
-                "TB",
-                "Outros",
-                "% de perda",
+                t("TB", "TB", "VL"),
+                outros,
+                t("TB", "TB", "VL"),
+                outros,
+                t("% de perda", "% de pérdida", "% loss"),
                 "aeg",
                 "alb",
                 "aeg",
@@ -974,7 +978,12 @@ export class LevantamentoResumo {
             orientation: "landscape",
         });
         const rows = resumosParaRelatorio.map((r) => r.extrairLinhaLevantamentoResumo());
-        rows.push(levantamentoResumoGeral.extrairLinhaLevantamentoResumo());
+        const linhaGeral = levantamentoResumoGeral.extrairLinhaLevantamentoResumo();
+        // "Geral" é dado do resumo (vai para o arquivo .lira); no PDF sai no idioma pedido.
+        if (linhaGeral[0] === "Geral") {
+            linhaGeral[0] = t("Geral", "General", "Overall");
+        }
+        rows.push(linhaGeral);
         autoTable(doc, {
             head: headers,
             body: rows,
@@ -983,8 +992,8 @@ export class LevantamentoResumo {
             headStyles: { lineWidth: 1, halign: "center" },
             bodyStyles: { halign: "center" },
         });
-        addHeaders(doc, headerPaginas, this.levantamento);
-        addFooters(doc);
+        addHeaders(doc, headerPaginas, this.levantamento, idioma);
+        addFooters(doc, idioma);
         doc.save(nomeRelatorio);
         return { headerPaginas, headers, rows };
     }

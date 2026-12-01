@@ -1,6 +1,6 @@
 {
     "name": "liraa-calculadora-typescript",
-    "version": "0.0.6",
+    "version": "0.0.7",
     "description": "LIRAa Calculadora é uma biblioteca TypeScript de código aberto que permite calcular o índice de infestação do mosquito Aedes aegypti em um determinado local, de acordo com o método estabelecido pelo Ministério da Saúde.",
     "main": "lib/index.js",
     "types": "lib/index.d.ts",

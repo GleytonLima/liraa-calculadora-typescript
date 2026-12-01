@@ -1,4 +1,5 @@
 import { DadosCampo, criticarDadosCampo, valorCampo } from "./critica";
+import { Idioma } from "./idioma";
 import { RiscoIIP, calcularAmostraLIA, classificarRiscoIIP, customRound } from "./functions";
 import { CriadouroLevantamento, LevantamentoResumo, RelatorioIndice } from "./models";
 
@@ -29,12 +30,14 @@ const percentualDe = (parte: number, total: number): number => (total > 0 ? cust
  * Calcula os índices do LIA. Com crítica (RN-CON-003), os índices não são calculados.
  * @param dados Consolidado do município, nos campos do formulário.
  * @param quantidadeImoveis Total de imóveis do município (define os programados, RN-TIPO-002).
+ * @param idioma Idioma das críticas (padrão: português).
  */
 export const calcularIndicesLIA = (
     dados: DadosCampo,
-    quantidadeImoveis: number
+    quantidadeImoveis: number,
+    idioma?: Idioma
 ): { indices: IndicesLIA | null; criticas: string[] } => {
-    const criticas = criticarDadosCampo(dados);
+    const criticas = criticarDadosCampo(dados, idioma);
     if (criticas.length) {
         return { indices: null, criticas };
     }
