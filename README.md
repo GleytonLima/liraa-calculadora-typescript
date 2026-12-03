@@ -2,14 +2,20 @@
 
 # LIRAa Calculadora
 
-LIRAa Calculadora é uma biblioteca TypeScript de código aberto que permite calcular o índice de infestação do mosquito Aedes aegypti em um determinado local, de acordo com o método estabelecido pelo Ministério da Saúde.
+LIRAa Calculadora é uma biblioteca TypeScript de código aberto que permite calcular o índice de infestação do mosquito Aedes aegypti em um determinado local, de acordo com o método estabelecido pelo Ministério da Saúde. É usada pelo
+[LIRAa App](https://liraa.maolabs.com.br) e implementa as regras de negócio documentadas no
+[liraa-docs](https://gleytonlima.github.io/liraa-docs/) (IDs `RN-*`).
+
+Além dos índices (IIP, IB) e do plano amostral do LIRAa e do LIA, a biblioteca faz a crítica dos
+dados de campo, o sorteio dos quarteirões, os PDFs e os arquivos `.lira`/`.lia` para o sistema
+oficial, com mensagens em português, espanhol e inglês.
 
 # Instalação
 
 Para instalar a biblioteca, basta executar o seguinte comando:
 
 ```
-npm install liraa-calculadora
+npm install liraa-calculadora-typescript
 ```
 
 # Uso
@@ -20,42 +26,22 @@ Consulte a [documentação](https://gleytonlima.github.io/liraa-calculadora-type
 
 Contribuições são bem-vindas! Se você quiser melhorar esta biblioteca, basta abrir uma issue ou pull request no GitHub.
 
-Antes de enviar sua contribuição, certifique-se de ler as diretrizes de contribuição e de teste para garantir que sua alteração seja compatível com o código existente.
+Antes de enviar sua contribuição, leia o [AGENTS.md](AGENTS.md): a regra muda primeiro na spec do
+liraa-docs, e cada teste cita o ID da regra (`RN-*`).
 
 # Licença
 
 Esta biblioteca é distribuída sob a licença MIT. Consulte o arquivo LICENSE para obter mais informações.
 
-## Unit tests - Jest
+## Testes
 
-```
-npm test
-```
-
-```
---------------|---------|----------|---------|---------|-------------------
-File          | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
---------------|---------|----------|---------|---------|-------------------
-All files     |     100 |      100 |     100 |     100 |
- functions.ts |     100 |      100 |     100 |     100 |
- index.ts     |     100 |      100 |     100 |     100 |
---------------|---------|----------|---------|---------|-------------------
+```bash
+npm test          # Jest, com cobertura
+npx stryker run   # testes de mutação (Stryker)
 ```
 
-## Mutation Test - Striker
-
-```
-npx stryker run
-```
-
-```
---------------|---------|----------|-----------|------------|----------|---------|
-File          | % score | # killed | # timeout | # survived | # no cov | # error |
---------------|---------|----------|-----------|------------|----------|---------|
-All files     |  100.00 |      101 |         0 |          0 |        0 |       8 |
- functions.ts |  100.00 |      101 |         0 |          0 |        0 |       8 |
---------------|---------|----------|-----------|------------|----------|---------|
-```
+A cobertura atual e a nota de mutação estão nos selos no topo desta página (Coveralls e Stryker
+Dashboard, atualizados pelo CI a cada push na `main`).
 
 ## Dependências
 

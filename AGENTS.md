@@ -43,7 +43,12 @@ autorização explícita.
 
 ## Mapa do código
 
-- `src/functions.ts` — funções puras de cálculo
+- `src/functions.ts` — funções puras de cálculo (amostra, índices, risco, PDFs)
+- `src/critica.ts` — crítica dos dados de campo (RN-CON)
+- `src/lia.ts` — índices e resumo do LIA
+- `src/arquivos-svs.ts` — arquivos `.lira` e `.lia` para o sistema oficial (RN-ARQ)
+- `src/sorteioquarteiraoinicial.ts` — sorteio do quarteirão inicial (RN-SOR-001)
+- `src/idioma.ts` — mensagens e PDFs em pt, es e en (ADR-0015)
 - `src/models.ts` — classes de domínio (`Levantamento`, `Estrato`, `LevantamentoResumo`...)
 - `src/__tests__/` — testes
 - `docs/` — documentação TypeDoc, gerada por `npm run docs` e publicada no GitHub Pages pelo workflow `docs.yml` a cada push na main (fora do git)
