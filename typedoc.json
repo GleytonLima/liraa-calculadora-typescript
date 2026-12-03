@@ -1,0 +1,7 @@
+{
+    "entryPoints": ["src/index.ts"],
+    "out": "docs",
+    "name": "LIRAa Calculadora",
+    "includeVersion": true,
+    "readme": "README.md"
+}

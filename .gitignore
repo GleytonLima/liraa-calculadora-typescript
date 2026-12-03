@@ -7,3 +7,5 @@ reports
 relatorio-teste.pdf
 reports
 LIRAa
+# documentação gerada pelo TypeDoc no CI (workflow docs.yml)
+/docs

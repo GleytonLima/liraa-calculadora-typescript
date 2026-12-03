@@ -14,7 +14,7 @@ npm install liraa-calculadora
 
 # Uso
 
-Consulte a [documentação](https://gleytonlima.github.io/liraa-calculadora-typescript/), feita com o uso do projeto [Typedoc](https://github.com/TypeStrong/typedoc) para detalhes do uso
+Consulte a [documentação](https://gleytonlima.github.io/liraa-calculadora-typescript/), gerada com o [TypeDoc](https://github.com/TypeStrong/typedoc) e atualizada a cada push na `main`, para detalhes do uso
 
 # Contribuindo
 

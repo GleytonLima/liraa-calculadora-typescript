@@ -1,0 +1,44 @@
+# Gera a documentação da API com o TypeDoc e publica no GitHub Pages a cada push na main
+# (https://gleytonlima.github.io/liraa-calculadora-typescript/). Antes de 2026-12 a pasta docs/ era
+# gerada à mão e commitada, e ficou parada na versão 0.0.3.
+
+name: Documentação
+
+on:
+    push:
+        branches: [main]
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    pages: write
+    id-token: write
+
+concurrency:
+    group: pages
+    cancel-in-progress: true
+
+jobs:
+    gerar:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22.x
+                  cache: "npm"
+            - run: npm ci
+            - run: npm run docs
+            - uses: actions/upload-pages-artifact@v3
+              with:
+                  path: docs
+
+    publicar:
+        needs: gerar
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deploy.outputs.page_url }}
+        steps:
+            - id: deploy
+              uses: actions/deploy-pages@v4
