@@ -431,20 +431,19 @@ export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento, id
     const posYTexto = 12;
     doc.setFont("helvetica");
     doc.setFontSize(12);
+    const a = traduzir(idioma, { pt: "a", es: "a", en: "to" });
+    const periodo = `${formatarDataIdioma(levantamento.periodoInicio, idioma)} ${a} ${formatarDataIdioma(
+        levantamento.periodoFim,
+        idioma
+    )}`;
+    // Município e período juntos, alinhados à direita: nomes longos fora do Brasil (ex.: "Distrito
+    // Central/Francisco Morazán") não encavalam no período nem no título.
+    const local = `${levantamento.municipio.municipioNome}/${levantamento.municipio.municipioUF} · ${periodo}`;
+    const direita = (doc.internal?.pageSize?.width ?? 297) - 15;
     for (let i = 1; i <= pageCount; i++) {
         doc.setPage(i);
-        doc.text("Liraa App", 15, posYTexto);
-        doc.text(titulo, 125, posYTexto);
-        doc.text(`${levantamento.municipio.municipioNome}/${levantamento.municipio.municipioUF}`, 200, posYTexto);
-        const a = traduzir(idioma, { pt: "a", es: "a", en: "to" });
-        doc.text(
-            `${formatarDataIdioma(levantamento.periodoInicio, idioma)} ${a} ${formatarDataIdioma(
-                levantamento.periodoFim,
-                idioma
-            )}`,
-            235,
-            posYTexto
-        );
+        doc.text(`Liraa App · ${titulo}`, 15, posYTexto);
+        doc.text(local, direita, posYTexto, { align: "right" });
         if (aviso) {
             doc.setFontSize(9);
             doc.text(aviso, 15, posYTexto + 7);

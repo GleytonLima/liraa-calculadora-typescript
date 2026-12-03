@@ -1639,10 +1639,8 @@ describe("addHeaders()", () => {
         } as Levantamento;
         addHeaders(doc, "Relatório", levantamento);
         expect(doc.setPage).toHaveBeenCalledTimes(3);
-        expect(doc.text).toHaveBeenCalledWith("Liraa App", 15, 12);
-        expect(doc.text).toHaveBeenCalledWith("Relatório", 125, 12);
-        expect(doc.text).toHaveBeenCalledWith("São Paulo/SP", 200, 12);
-        expect(doc.text).toHaveBeenCalledWith("01/01/2022 a 31/01/2022", 235, 12);
+        expect(doc.text).toHaveBeenCalledWith("Liraa App · Relatório", 15, 12);
+        expect(doc.text).toHaveBeenCalledWith("São Paulo/SP · 01/01/2022 a 31/01/2022", 282, 12, { align: "right" });
         expect(doc.setFont).toHaveBeenCalledWith("helvetica");
         expect(doc.setFontSize).toHaveBeenCalledWith(12);
     });
@@ -1662,7 +1660,7 @@ describe("addHeaders()", () => {
         } as Levantamento;
         addHeaders(doc, "Índices por Estrato", levantamento, "es", "Método LIRAa — Ministerio de Salud de Brasil.");
         expect(doc.text).toHaveBeenCalledWith("Método LIRAa — Ministerio de Salud de Brasil.", 15, 19);
-        expect(doc.text).toHaveBeenCalledTimes(10);
+        expect(doc.text).toHaveBeenCalledTimes(6);
         expect(doc.setFontSize).toHaveBeenCalledWith(9);
     });
 });
