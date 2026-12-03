@@ -18,7 +18,7 @@ Leia, nesta ordem:
 2. `liraa-docs/specs/dominio/` — as regras de negócio. **Este repositório é a implementação de
    referência delas** ([ADR-0004](https://github.com/GleytonLima/liraa-docs/blob/main/adr/0004-regras-de-calculo-em-biblioteca-separada.md));
 3. `liraa-docs/adr/README.md` — decisões já tomadas, que não devem ser reabertas sem nova ADR;
-4. `liraa-docs/engenharia-reversa/` — evidências do programa oficial, que é a referência quando o
+4. `liraa-docs/sistema-oficial/` — evidências do programa oficial, que é a referência quando o
    manual é omisso ([ADR-0009](https://github.com/GleytonLima/liraa-docs/blob/main/adr/0009-sistema-oficial-como-oraculo-das-regras.md)).
 
 ## Regras de trabalho
