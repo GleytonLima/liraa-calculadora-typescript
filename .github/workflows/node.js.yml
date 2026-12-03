@@ -1,7 +1,8 @@
 # Instala, compila, testa e confere o lint em versões do Node com suporte; na main, roda também os
 # testes de mutação (Stryker) e envia a cobertura ao Coveralls.
 # Atualizado em 2026-11: as ações v2 usavam o serviço de cache antigo do GitHub, já desligado, e
-# o Node 12/14/16 saiu de suporte.
+# o Node 12/14/16 saiu de suporte. Em 2026-12: Node 20 fora de suporte (abril de 2026); a matriz
+# passa a 22 e 24, e as ações vão para as versões que rodam em Node 24.
 
 name: Node.js CI
 
@@ -17,13 +18,13 @@ jobs:
 
         strategy:
             matrix:
-                node-version: [20.x, 22.x]
+                node-version: [22.x, 24.x]
                 # Versões com suporte: https://nodejs.org/en/about/previous-releases
 
         steps:
-            - uses: actions/checkout@v4
+            - uses: actions/checkout@v7
             - name: Use Node.js ${{ matrix.node-version }}
-              uses: actions/setup-node@v4
+              uses: actions/setup-node@v7
               with:
                   node-version: ${{ matrix.node-version }}
                   cache: "npm"
@@ -39,8 +40,8 @@ jobs:
         if: github.event_name == 'push'
         runs-on: ubuntu-latest
         steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
               with:
                   node-version: 22.x
                   cache: "npm"
