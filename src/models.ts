@@ -925,9 +925,11 @@ export class LevantamentoResumo {
      * @param execucoes As execuções a serem consideradas no relatório.
      * @param nomeRelatorio O nome do arquivo PDF do relatório a ser gerado.
      * @param idioma Idioma do PDF (padrão: português; spec idiomas.md).
+     * @param aviso Texto impresso abaixo do cabeçalho de cada página. O app usa para o aviso de método
+     * fora do Brasil (spec perfil-pais.md, F-PAIS-003): os índices seguem a norma brasileira.
      * @returns Um objeto contendo o cabeçalho das páginas, os cabeçalhos das colunas e as linhas de dados do relatório.
      */
-    gerarRelatorioExecucao(execucoes: Execucao[], nomeRelatorio: string, idioma?: Idioma) {
+    gerarRelatorioExecucao(execucoes: Execucao[], nomeRelatorio: string, idioma?: Idioma, aviso?: string) {
         const t = (pt: string, es: string, en: string) => traduzir(idioma, { pt, es, en });
         const headerPaginas = t("Índices por Estrato", "Índices por Estrato", "Indices by Stratum");
         const outros = t("Outros", "Otros", "Other");
@@ -991,8 +993,10 @@ export class LevantamentoResumo {
             theme: "grid",
             headStyles: { lineWidth: 1, halign: "center" },
             bodyStyles: { halign: "center" },
+            // Com aviso, a tabela começa abaixo dele em todas as páginas
+            ...(aviso ? { startY: 26, margin: { top: 26 } } : {}),
         });
-        addHeaders(doc, headerPaginas, this.levantamento, idioma);
+        addHeaders(doc, headerPaginas, this.levantamento, idioma, aviso);
         addFooters(doc, idioma);
         doc.save(nomeRelatorio);
         return { headerPaginas, headers, rows };

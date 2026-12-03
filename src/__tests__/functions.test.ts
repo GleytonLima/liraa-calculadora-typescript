@@ -1005,6 +1005,16 @@ describe("levantamento.model.ts", () => {
         ]);
     });
 
+    it("gerarRelatorioExecucao com aviso desce a tabela para caber o aviso (F-PAIS-003)", () => {
+        (autoTable as unknown as jest.Mock).mockClear();
+        const levantamentoResumo = new LevantamentoResumo(gerarLevantamentoPadrao());
+        levantamentoResumo.gerarRelatorioExecucao([gerarExecucaoPadrao()], "LIRAa", "es", "Aviso");
+        expect(autoTable).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ startY: 26, margin: { top: 26 } })
+        );
+    });
+
     it("Deve executar gerarRelatorioExecucao em LevantamentoResumo", () => {
         const levantamentoResumo: LevantamentoResumo = gerarLevantamentoResumoPadrao();
         const headersEsperados = {
@@ -1635,6 +1645,25 @@ describe("addHeaders()", () => {
         expect(doc.text).toHaveBeenCalledWith("01/01/2022 a 31/01/2022", 235, 12);
         expect(doc.setFont).toHaveBeenCalledWith("helvetica");
         expect(doc.setFontSize).toHaveBeenCalledWith(12);
+    });
+
+    it("com aviso, imprime o aviso abaixo do cabeçalho de cada página (F-PAIS-003)", () => {
+        const doc = {
+            getNumberOfPages: () => 2,
+            setPage: jest.fn(),
+            text: jest.fn(),
+            setFont: jest.fn(),
+            setFontSize: jest.fn(),
+        };
+        const levantamento = {
+            municipio: { municipioNome: "La Ceiba", municipioUF: "Atlántida" },
+            periodoInicio: "2026-01-01",
+            periodoFim: "2026-01-31",
+        } as Levantamento;
+        addHeaders(doc, "Índices por Estrato", levantamento, "es", "Método LIRAa — Ministerio de Salud de Brasil.");
+        expect(doc.text).toHaveBeenCalledWith("Método LIRAa — Ministerio de Salud de Brasil.", 15, 19);
+        expect(doc.text).toHaveBeenCalledTimes(10);
+        expect(doc.setFontSize).toHaveBeenCalledWith(9);
     });
 });
 

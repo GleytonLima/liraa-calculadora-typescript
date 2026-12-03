@@ -426,7 +426,7 @@ export const sortearQuarteiroesEstrato = (
  * @param titulo - O título a ser exibido nos cabeçalhos.
  * @param levantamento - O objeto de levantamento contendo as informações do município e período do levantamento.
  */
-export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento, idioma?: Idioma) => {
+export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento, idioma?: Idioma, aviso?: string) => {
     const pageCount = doc.getNumberOfPages();
     const posYTexto = 12;
     doc.setFont("helvetica");
@@ -445,6 +445,11 @@ export const addHeaders = (doc: any, titulo: any, levantamento: Levantamento, id
             235,
             posYTexto
         );
+        if (aviso) {
+            doc.setFontSize(9);
+            doc.text(aviso, 15, posYTexto + 7);
+            doc.setFontSize(12);
+        }
     }
 };
 
